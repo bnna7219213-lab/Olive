@@ -1,7 +1,7 @@
 package com.gamelive.controller;
 
 import com.gamelive.dto.response.ApiResponse;
-import com.gamelive.service.OssService;
+import com.gamelive.service.StorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -24,13 +24,13 @@ import java.util.UUID;
 @Slf4j
 public class FileController {
 
-    private final OssService ossService;
+    private final StorageService storageService;
 
     /**
      * 上传图片
      */
     @PostMapping("/upload/image")
-    public ResponseEntity<ApiResponse<OssService.UploadResult>> uploadImage(
+    public ResponseEntity<ApiResponse<StorageService.UploadResult>> uploadImage(
             @RequestParam("file") MultipartFile file) {
         
         // 验证文件类型
@@ -47,7 +47,7 @@ public class FileController {
         }
 
         try {
-            OssService.UploadResult result = ossService.uploadFile(file, OssService.PREFIX_IMAGE);
+            StorageService.UploadResult result = storageService.uploadFile(file, StorageService.PREFIX_IMAGE);
             return ResponseEntity.ok(ApiResponse.success(result));
         } catch (Exception e) {
             return ResponseEntity.badRequest()
@@ -59,7 +59,7 @@ public class FileController {
      * 上传头像
      */
     @PostMapping("/upload/avatar")
-    public ResponseEntity<ApiResponse<OssService.UploadResult>> uploadAvatar(
+    public ResponseEntity<ApiResponse<StorageService.UploadResult>> uploadAvatar(
             @RequestParam("file") MultipartFile file) {
         
         if (file.getContentType() == null || !file.getContentType().startsWith("image/")) {
@@ -73,7 +73,7 @@ public class FileController {
         }
 
         try {
-            OssService.UploadResult result = ossService.uploadFile(file, OssService.PREFIX_AVATAR);
+            StorageService.UploadResult result = storageService.uploadFile(file, StorageService.PREFIX_AVATAR);
             return ResponseEntity.ok(ApiResponse.success(result));
         } catch (Exception e) {
             return ResponseEntity.badRequest()
@@ -85,7 +85,7 @@ public class FileController {
      * 上传视频文件（用于活体检测记录等场景）
      */
     @PostMapping("/upload/video")
-    public ResponseEntity<ApiResponse<OssService.UploadResult>> uploadVideo(
+    public ResponseEntity<ApiResponse<StorageService.UploadResult>> uploadVideo(
             @RequestParam("file") MultipartFile file,
             @RequestParam(required = false) String type) {
 
@@ -107,14 +107,14 @@ public class FileController {
 
         try {
             // 根据类型选择存储路径，默认使用 videos/
-            String prefix = OssService.PREFIX_VIDEO;
+            String prefix = StorageService.PREFIX_VIDEO;
             if ("liveness".equals(type)) {
-                prefix = OssService.PREFIX_LIVENESS + "videos/";
+                prefix = StorageService.PREFIX_LIVENESS + "videos/";
             } else if (type != null && !type.isEmpty()) {
                 prefix = "videos/" + type + "/";
             }
 
-            OssService.UploadResult result = ossService.uploadFile(file, prefix);
+            StorageService.UploadResult result = storageService.uploadFile(file, prefix);
             return ResponseEntity.ok(ApiResponse.success(result));
         } catch (Exception e) {
             return ResponseEntity.badRequest()
@@ -126,7 +126,7 @@ public class FileController {
      * 上传活体检测图片（多张）
      */
     @PostMapping("/upload/liveness/batch")
-    public ResponseEntity<ApiResponse<List<OssService.UploadResult>>> uploadLivenessBatch(
+    public ResponseEntity<ApiResponse<List<StorageService.UploadResult>>> uploadLivenessBatch(
             @RequestParam("files") List<MultipartFile> files,
             @RequestParam(required = false, defaultValue = "shake_head") String actionType) {
 
@@ -148,11 +148,11 @@ public class FileController {
         }
 
         try {
-            String prefix = OssService.PREFIX_LIVENESS + actionType + "/images/";
-            List<OssService.UploadResult> results = new ArrayList<>();
+            String prefix = StorageService.PREFIX_LIVENESS + actionType + "/images/";
+            List<StorageService.UploadResult> results = new ArrayList<>();
 
             for (MultipartFile file : files) {
-                OssService.UploadResult result = ossService.uploadFile(file, prefix);
+                StorageService.UploadResult result = storageService.uploadFile(file, prefix);
                 results.add(result);
             }
 
@@ -167,7 +167,7 @@ public class FileController {
      * 上传录音文件
      */
     @PostMapping("/upload/audio")
-    public ResponseEntity<ApiResponse<OssService.UploadResult>> uploadAudio(
+    public ResponseEntity<ApiResponse<StorageService.UploadResult>> uploadAudio(
             @RequestParam("file") MultipartFile file,
             @RequestParam String roomId,
             @RequestParam(required = false) String sessionId) {
@@ -189,8 +189,8 @@ public class FileController {
         }
 
         try {
-            OssService.UploadResult result = ossService.uploadFile(file, 
-                    OssService.PREFIX_RECORDING + roomId + "/");
+            StorageService.UploadResult result = storageService.uploadFile(file, 
+                    StorageService.PREFIX_RECORDING + roomId + "/");
             return ResponseEntity.ok(ApiResponse.success(result));
         } catch (Exception e) {
             return ResponseEntity.badRequest()
@@ -207,7 +207,7 @@ public class FileController {
             @RequestParam(defaultValue = "3600") long expireSeconds) {
         
         try {
-            String signedUrl = ossService.generateSignedUrl(objectName, expireSeconds);
+            String signedUrl = storageService.generateSignedUrl(objectName, expireSeconds);
             return ResponseEntity.ok(ApiResponse.success(Map.of(
                     "url", signedUrl,
                     "expireSeconds", String.valueOf(expireSeconds)
@@ -223,7 +223,7 @@ public class FileController {
      */
     @DeleteMapping
     public ResponseEntity<ApiResponse<Void>> deleteFile(@RequestParam String objectName) {
-        boolean success = ossService.deleteFile(objectName);
+        boolean success = storageService.deleteFile(objectName);
         if (success) {
             return ResponseEntity.ok(ApiResponse.success(null));
         } else {
@@ -233,13 +233,15 @@ public class FileController {
     }
 
     /**
-     * 检查OSS是否可用
+     * 检查本地存储是否可用
      */
     @GetMapping("/status")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getStatus() {
         return ResponseEntity.ok(ApiResponse.success(Map.of(
-                "configured", ossService.isConfigured(),
-                "message", ossService.isConfigured() ? "OSS已配置" : "OSS未配置"
+                "configured", storageService.isConfigured(),
+                "provider", "local-filesystem",
+                "baseUrl", storageService.getBaseUrl(),
+                "message", storageService.isConfigured() ? "本地存储已配置" : "本地存储未配置"
         )));
     }
 }

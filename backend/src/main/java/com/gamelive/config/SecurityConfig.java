@@ -44,6 +44,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/rooms/**").permitAll()
                 // 静态资源
                 .requestMatchers("/layui/**", "/css/**", "/js/**", "/images/**").permitAll()
+                // 本地存储的公开文件（头像、房间封面、礼物图标、直播回放）。
+                // 这些是给用户/前端直接加载的静态资源，必须匿名可读；
+                // 写操作仍走 /api/files/** 需认证。
+                .requestMatchers(HttpMethod.GET, "/uploads/**", "/uploads").permitAll()
                 // Thymeleaf 模板页面
                 .requestMatchers("/admin/**").permitAll()
                 .requestMatchers("/").permitAll()

@@ -51,12 +51,18 @@ public class CircleMigrationService {
         if (oldCircles == null) oldCircles = Collections.emptySet();
         if (newCircles == null) newCircles = Collections.emptySet();
 
-        Set<String> removed = oldCircles.stream()
-            .filter(c -> !newCircles.contains(c))
+        // 参数在下方被 lambda 捕获，必须是 effectively final；
+        // 直接给参数重新赋值会触发"从lambda 表达式引用的本地变量必须是最终变量"编译错误，
+        // 所以引入两个 final 局部变量承载最终值。
+        final Set<String> oldSet = oldCircles;
+        final Set<String> newSet = newCircles;
+
+        Set<String> removed = oldSet.stream()
+            .filter(c -> !newSet.contains(c))
             .collect(Collectors.toSet());
 
-        Set<String> added = newCircles.stream()
-            .filter(c -> !oldCircles.contains(c))
+        Set<String> added = newSet.stream()
+            .filter(c -> !oldSet.contains(c))
             .collect(Collectors.toSet());
 
         if (removed.isEmpty() && added.isEmpty()) return;
@@ -132,7 +138,7 @@ public class CircleMigrationService {
                 CircleMember newMember = CircleMember.builder()
                     .circleId(targetCircleId)
                     .userId(userId)
-                    .memberRole("MEMBER")
+                    .memberRole(CircleMember.MemberRole.MEMBER)
                     .invitedBy(operatorId)
                     .build();
                 circleMemberRepo.save(newMember);

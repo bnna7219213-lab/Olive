@@ -120,7 +120,8 @@ public class CircleMergeService {
                 CircleMember newMember = CircleMember.builder()
                     .circleId(newCircle.getCircleId())
                     .userId(userId)
-                    .memberRole(userId.equals(CircleContext.get().getUserId()) ? "OWNER" : "MEMBER")
+                    .memberRole(userId.equals(CircleContext.get().getUserId())
+                            ? CircleMember.MemberRole.OWNER : CircleMember.MemberRole.MEMBER)
                     .invitedBy(CircleContext.get().getUserId())
                     .build();
                 circleMemberRepo.save(newMember);

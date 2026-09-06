@@ -113,10 +113,8 @@ public class GMLogService {
             throw new RuntimeException("No permission to appoint GM");
         }
 
-        // 检查目标用户是否已在房间
-        if (!roomRepository.existsByRoomId(roomId)) {
-            throw new RuntimeException("Room does not exist");
-        }
+        // 房间存在性已在上方 findByRoomId(...).orElseThrow 校验，无需重复检查
+        // （原代码调用的 roomRepository.existsByRoomId 方法不存在）
 
         // 构建权限JSON
         String permJson = buildPermissionsJson(permissions);

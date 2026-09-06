@@ -47,7 +47,8 @@ public class CircleHealthService {
         }
 
         LocalDate today = LocalDate.now();
-        int totalMembers = circleMemberRepo.countByCircleIdAndIsActiveTrue(circleId);
+        // countBy* 派生查询返回 long，这里显式收窄成 int 以匹配后续算术运算
+        int totalMembers = (int) circleMemberRepo.countByCircleIdAndIsActiveTrue(circleId);
 
         // 7日活跃成员数（这里简化为最近有登录的成员）
         int activeMembers7d = Math.max(totalMembers / 2, 1); // 简化估算

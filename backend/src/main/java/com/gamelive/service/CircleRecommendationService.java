@@ -6,6 +6,7 @@ import com.gamelive.repository.CircleMemberRepository;
 import com.gamelive.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
@@ -25,6 +26,7 @@ public class CircleRecommendationService {
     private final CircleRepository circleRepo;
     private final CircleMemberRepository circleMemberRepo;
     private final UserRepository userRepo;
+    private final JdbcTemplate jdbcTemplate;
 
     /**
      * 为用户推荐圈
@@ -118,14 +120,22 @@ public class CircleRecommendationService {
 
     /**
      * 获取用户标签
+     *
+     * 用户兴趣标签存在 V7 迁移建的 user_interest_tags 表中，User 实体上没有 tags 字段
+     * （原实现调用 user.getTags() 属历史编译错误）。这里直接查表。
+     * 该表依赖 Flyway 迁移执行；若迁移未跑则表不存在，降级返回空数组，
+     * 推荐流程退回健康度推荐，不抛异常阻断整个接口。
      */
     private String[] getUserTags(Long userId) {
-        return userRepo.findById(userId)
-            .map(user -> {
-                String tags = user.getTags();
-                return tags != null && !tags.isEmpty() ? tags.split(",") : new String[0];
-            })
-            .orElse(new String[0]);
+        try {
+            List<String> tags = jdbcTemplate.queryForList(
+                    "SELECT tag FROM user_interest_tags WHERE user_id = ?",
+                    String.class, userId);
+            return tags.toArray(new String[0]);
+        } catch (Exception e) {
+            log.warn("查询用户兴趣标签失败（表可能尚未由迁移创建）: userId={}, err={}", userId, e.getMessage());
+            return new String[0];
+        }
     }
 
     // ============================================================

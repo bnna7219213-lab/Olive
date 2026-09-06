@@ -620,7 +620,7 @@ public class PaymentService {
         StringBuilder sb = new StringBuilder();
         params.forEach((k, v) -> sb.append(k).append("=").append(v).append("&"));
         sb.append("key=").append(wechatApiV3Key);
-        return bytesToHex(md5(sb.toString().getBytes(StandardCharsets.UTF-8))).toUpperCase();
+        return bytesToHex(md5(sb.toString().getBytes(StandardCharsets.UTF_8))).toUpperCase();
     }
 
     private static String bytesToHex(byte[] bytes) {

@@ -104,15 +104,13 @@
             <optional>true</optional>
         </dependency>
         
-        <!-- 阿里云 OSS -->
-        <!-- 修正：真实 groupId 是 com.aliyun.oss。原先写成 com.aliyun.sdk，
-             Maven 中央/阿里云仓库都不存在这个坐标，导致整个项目无法解析依赖、无法编译。
-             OssService 里 import 的包名是 com.aliyun.oss.*，与此处一致。 -->
-        <dependency>
-            <groupId>com.aliyun.oss</groupId>
-            <artifactId>aliyun-sdk-oss</artifactId>
-            <version>3.17.4</version>
-        </dependency>
+        <!-- 阿里云 OSS 依赖已移除
+             原 com.aliyun.oss:aliyun-sdk-oss:3.17.4 用于 OssService 把文件上传到 OSS。
+             已改为本地磁盘存储（StorageService + StorageWebConfig），理由：OSS 按
+             存储量+外网流量+请求次数计费，直播平台的头像/图片/直播录制属于高频写入
+             且带宽敏感的负载，成本随用户量线性上升；本地存储由应用自身托管静态访问，
+             零账单零外部依赖。原 OssService.java 已删除。
+             注意：阿里云短信 SDK（com.aliyun:aliyun-sdk-dysmsapi20170525）与 OSS 无关，保留。 -->
         
         <!-- 支付宝 SDK -->
         <dependency>

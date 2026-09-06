@@ -260,7 +260,9 @@ public class AnchorAccountService {
      * 获取账户资金流水
      */
     public List<CoinTransaction> getAccountTransactions(Long userId) {
-        return coinTransactionRepository.findByUserIdOrderByCreateTimeDesc(userId);
+        // Repository 只有分页版本 findByUserId(Long, Pageable)，
+        // 用 Pageable.unpaged() 取全量，保持原方法的"返回该用户全部流水"语义
+        return coinTransactionRepository.findByUserId(userId, Pageable.unpaged()).getContent();
     }
 
     /**

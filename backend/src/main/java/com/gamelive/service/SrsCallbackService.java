@@ -28,7 +28,7 @@ public class SrsCallbackService {
 
     private final RoomRepository roomRepository;
     private final RedisTemplate<String, Object> redisTemplate;
-    private final OssService ossService;
+    private final StorageService storageService;
     private final GameSessionService gameSessionService;
 
     @Value("${srs.secret}")
@@ -180,13 +180,13 @@ public class SrsCallbackService {
         File localFile = new File(localRecordingDir, filePath);
         String audioFileUrl;
 
-        // 上传到 OSS
-        if (ossService.isConfigured() && localFile.exists()) {
+        // 上传到本地存储
+        if (storageService.isConfigured() && localFile.exists()) {
             try {
-                OssService.UploadResult uploadResult = ossService.uploadRecording(localFile, roomId, sessionId);
+                StorageService.UploadResult uploadResult = storageService.uploadRecording(localFile, roomId, sessionId);
                 audioFileUrl = uploadResult.getUrl();
                 
-                log.info("Recording uploaded to OSS: {} -> {}", filePath, audioFileUrl);
+                log.info("Recording uploaded to local storage: {} -> {}", filePath, audioFileUrl);
 
                 // 如果上传成功，更新游戏场次的录音信息
                 if (sessionId != null) {
@@ -197,14 +197,14 @@ public class SrsCallbackService {
                 // localFile.delete();
 
             } catch (Exception e) {
-                log.error("Failed to upload recording to OSS: {}", e.getMessage(), e);
+                log.error("Failed to upload recording to local storage: {}", e.getMessage(), e);
                 // 上传失败，使用本地路径
                 audioFileUrl = constructAudioFileUrl(filePath);
             }
         } else {
-            // OSS 未配置，使用本地路径
+            // 本地存储不可用（未配置或源文件不存在），退回构造的源文件路径
             audioFileUrl = constructAudioFileUrl(filePath);
-            log.info("OSS not configured, using local path: {}", audioFileUrl);
+            log.info("Local storage not available, using source path: {}", audioFileUrl);
         }
 
         // 存储到 Redis 中供后续关联

@@ -28,6 +28,9 @@ public class AdminStatsResponse {
     // ============ 礼物统计 ============
     private List<GiftStats> topGifts;
     private List<GiftStats> topReceivers;
+    // 送礼最多的用户（AdminStatsService.getTopSenders 产出）。
+    // 原先服务里调用了 .topSenders(...) 但 DTO 没有这个字段，属历史编译错误。
+    private List<GiftStats> topSenders;
     private Long todayGiftDiamonds;
     private Long totalGiftDiamonds;
     
