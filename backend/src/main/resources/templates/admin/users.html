@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户管理 - GameLive 管理后台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/css/layui.css">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="layui-layout layui-layout-admin">
+    <!-- 头部导航 -->
+    <div class="layui-header">
+        <div class="layui-logo">GameLive 管理后台</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a th:href="@{/logout}">退出</a></li>
+        </ul>
+    </div>
+
+    <!-- 左侧菜单 -->
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree" lay-filter="nav">
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/}"><i class="layui-icon layui-icon-home"></i> 控制台</a>
+                </li>
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/rooms}"><i class="layui-icon layui-icon-camera"></i> 直播间管理</a>
+                </li>
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/gifts}"><i class="layui-icon layui-icon-gift"></i> 礼物统计</a>
+                </li>
+                <li class="layui-nav-item layui-this">
+                    <a th:href="@{/admin/users}"><i class="layui-icon layui-icon-user"></i> 用户管理</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 内容区域 -->
+    <div class="layui-body">
+        <div style="padding: 15px;">
+            <!-- 当前位置 -->
+            <span class="layui-breadcrumb">
+                <a th:href="@{/admin/}">首页</a>
+                <a><cite>用户管理</cite></a>
+            </span>
+
+            <!-- 用户列表 -->
+            <div class="layui-card" style="margin-top: 20px;">
+                <div class="layui-card-header">
+                    <span>用户列表</span>
+                </div>
+                <div class="layui-card-body">
+                    <table class="layui-table" lay-filter="user-table">
+                        <thead>
+                        <tr>
+                            <th lay-data="{field:'id', width:80}">ID</th>
+                            <th lay-data="{field:'avatar', width:80}">头像</th>
+                            <th lay-data="{field:'username', width:150}">用户名</th>
+                            <th lay-data="{field:'nickname', width:150}">昵称</th>
+                            <th lay-data="{field:'level', width:80}">等级</th>
+                            <th lay-data="{field:'coins', width:120}">金币</th>
+                            <th lay-data="{field:'diamonds', width:120}">钻石</th>
+                            <th lay-data="{field:'giftSent', width:120}">累计送礼</th>
+                            <th lay-data="{field:'giftReceived', width:120}">累计收礼</th>
+                            <th lay-data="{field:'role', width:100}">角色</th>
+                            <th lay-data="{field:'lastLogin', width:180}">最后登录</th>
+                            <th lay-data="{field:'action', width:120, fixed:'right'}">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="user : ${users}">
+                            <td th:text="${user.id}">-</td>
+                            <td>
+                                <img th:src="${user.avatar}" alt="avatar" style="width: 40px; height: 40px; border-radius: 50%;"
+                                     onerror="this.src='/images/default-avatar.png'">
+                            </td>
+                            <td th:text="${user.username}">-</td>
+                            <td th:text="${user.nickname}">-</td>
+                            <td>
+                                <span class="layui-badge layui-bg-blue" th:text="'Lv.' + ${user.level}">Lv.1</span>
+                            </td>
+                            <td>
+                                <span class="layui-badge" style="background: #FFB800; color: #333;" th:text="${user.coins}">0</span>
+                            </td>
+                            <td>
+                                <span class="layui-badge layui-bg-cyan" th:text="${user.diamonds}">0</span>
+                            </td>
+                            <td>
+                                <span class="layui-badge-rim" th:text="${user.totalGiftValue}">0</span>
+                            </td>
+                            <td>
+                                <span class="layui-badge-rim" th:text="${user.earnedGiftValue}">0</span>
+                            </td>
+                            <td>
+                                <span th:if="${user.role.name() == 'ADMIN'}" class="layui-badge layui-bg-red">管理员</span>
+                                <span th:if="${user.role.name() == 'ANCHOR'}" class="layui-badge layui-bg-orange">主播</span>
+                                <span th:if="${user.role.name() == 'VIP'}" class="layui-badge layui-bg-violet">VIP</span>
+                                <span th:if="${user.role.name() == 'USER'}" class="layui-badge">普通用户</span>
+                            </td>
+                            <td th:text="${user.lastLoginTime != null ? #temporals.format(user.lastLoginTime, 'yyyy-MM-dd HH:mm') : '从未登录'}">-</td>
+                            <td>
+                                <a th:href="@{/admin/users/{id}(id=${user.id})}" 
+                                   class="layui-btn layui-btn-xs">详情</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(users)}">
+                            <td colspan="12" style="text-align: center;">暂无数据</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    
+                    <!-- 分页 -->
+                    <div th:if="${userPage.totalPages > 1}" style="margin-top: 20px; text-align: center;">
+                        <div class="layui-laypage">
+                            <a th:if="${userPage.hasPrevious()}" 
+                               th:href="@{/admin/users(page=${userPage.number - 1})}"
+                               class="layui-laypage-prev">上一页</a>
+                            <span th:each="i : ${#numbers.sequence(0, userPage.totalPages - 1)}">
+                                <a th:if="${userPage.number == i}" class="layui-laypage-curr">
+                                    <span class="layui-laypage-em" th:text="${i + 1}">1</span>
+                                </a>
+                                <a th:if="${userPage.number != i}" 
+                                   th:href="@{/admin/users(page=${i})}" 
+                                   th:text="${i + 1}">1</a>
+                            </span>
+                            <a th:if="${userPage.hasNext()}" 
+                               th:href="@{/admin/users(page=${userPage.number + 1})}"
+                               class="layui-laypage-next">下一页</a>
+                            <span class="layui-laypage-count">
+                                共 <span th:text="${userPage.totalElements}">0</span> 条记录
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="layui-footer">
+        © 2024 GameLive 管理后台
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/layui.js"></script>
+<script>
+    layui.use(['table', 'element'], function(){
+        var table = layui.table;
+        var element = layui.element;
+        
+        // 初始化表格
+        table.init('user-table', {
+            page: true,
+            limit: /*[[${userPage.size}]]*/ 20,
+            limits: [10, 20, 50, 100]
+        });
+    });
+</script>
+</body>
+</html>

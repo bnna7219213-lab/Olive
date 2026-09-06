@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>直播间管理 - GameLive 管理后台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/css/layui.css">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="layui-layout layui-layout-admin">
+    <!-- 头部导航 -->
+    <div class="layui-header">
+        <div class="layui-logo">GameLive 管理后台</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a th:href="@{/logout}">退出</a></li>
+        </ul>
+    </div>
+
+    <!-- 左侧菜单 -->
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree" lay-filter="nav">
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/}"><i class="layui-icon layui-icon-home"></i> 控制台</a>
+                </li>
+                <li class="layui-nav-item layui-this">
+                    <a th:href="@{/admin/rooms}"><i class="layui-icon layui-icon-camera"></i> 直播间管理</a>
+                </li>
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/gifts}"><i class="layui-icon layui-icon-gift"></i> 礼物统计</a>
+                </li>
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/users}"><i class="layui-icon layui-icon-user"></i> 用户管理</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 内容区域 -->
+    <div class="layui-body">
+        <div style="padding: 15px;">
+            <!-- 当前位置 -->
+            <span class="layui-breadcrumb">
+                <a th:href="@{/admin/}">首页</a>
+                <a><cite>直播间管理</cite></a>
+            </span>
+
+            <!-- 统计卡片 -->
+            <div class="layui-row layui-col-space15" style="margin-top: 20px;">
+                <div class="layui-col-md3">
+                    <div class="layui-card stat-card">
+                        <div class="layui-card-body">
+                            <div class="stat-icon" style="background: #009688;">
+                                <i class="layui-icon layui-icon-video"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-num" th:text="${liveRooms}">0</p>
+                                <p class="stat-desc">正在直播</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div class="layui-card stat-card">
+                        <div class="layui-card-body">
+                            <div class="stat-icon" style="background: #1E9FFF;">
+                                <i class="layui-icon layui-icon-video-fill"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-num" th:text="${totalRooms}">0</p>
+                                <p class="stat-desc">总房间数</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 房间列表 -->
+            <div class="layui-card" style="margin-top: 20px;">
+                <div class="layui-card-header">
+                    <span>房间列表</span>
+                </div>
+                <div class="layui-card-body">
+                    <table class="layui-table" lay-filter="room-table">
+                        <thead>
+                        <tr>
+                            <th lay-data="{field:'roomId', width:150}">房间ID</th>
+                            <th lay-data="{field:'roomName', width:200}">房间名</th>
+                            <th lay-data="{field:'anchor', width:120}">主播</th>
+                            <th lay-data="{field:'status', width:100}">状态</th>
+                            <th lay-data="{field:'currentOnline', width:100, sort:true}">当前观众</th>
+                            <th lay-data="{field:'maxOnline', width:100}">最高观众</th>
+                            <th lay-data="{field:'totalGifts', width:100}">礼物数</th>
+                            <th lay-data="{field:'createTime', width:180}">创建时间</th>
+                            <th lay-data="{field:'action', width:120, fixed:'right'}">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="room : ${rooms}">
+                            <td th:text="${room.roomId}">-</td>
+                            <td th:text="${room.roomName}">-</td>
+                            <td th:text="${room.anchorName}">-</td>
+                            <td>
+                                <span th:if="${room.status == 'LIVE'}" class="layui-badge layui-bg-green">直播中</span>
+                                <span th:if="${room.status == 'WAITING'}" class="layui-badge layui-bg-orange">等待中</span>
+                                <span th:if="${room.status == 'ENDED'}" class="layui-badge">已结束</span>
+                                <span th:if="${room.status == 'BANNED'}" class="layui-badge layui-bg-red">已封禁</span>
+                            </td>
+                            <td><span class="layui-badge layui-bg-blue" th:text="${room.currentOnline}">0</span></td>
+                            <td th:text="${room.maxOnline}">0</td>
+                            <td th:text="${room.totalGifts}">0</td>
+                            <td th:text="${#temporals.format(room.createTime, 'yyyy-MM-dd HH:mm')}">-</td>
+                            <td>
+                                <a th:href="@{/admin/rooms/{id}(id=${room.roomId})}" 
+                                   class="layui-btn layui-btn-xs">详情</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(rooms)}">
+                            <td colspan="9" style="text-align: center;">暂无数据</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="layui-footer">
+        © 2024 GameLive 管理后台
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/layui.js"></script>
+<script>
+    layui.use(['table', 'element'], function(){
+        var table = layui.table;
+        var element = layui.element;
+        
+        // 初始化表格
+        table.init('room-table', {
+            page: true,
+            limit: 20,
+            limits: [10, 20, 50, 100]
+        });
+    });
+</script>
+</body>
+</html>

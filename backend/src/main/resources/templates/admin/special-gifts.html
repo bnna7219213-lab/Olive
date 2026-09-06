@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.theleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>特殊礼物发放 - GameLive 后台管理系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/css/layui.css">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <style>
+        .gift-type-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+        }
+        .type-PLATFORM_BONUS { background: #FF5722; color: #fff; }
+        .type-ACTIVITY_REWARD { background: #009688; color: #fff; }
+        .type-SIGNING_BONUS { background: #1E9FFF; color: #fff; }
+        .type-PROMOTION { background: #F7B500; color: #000; }
+        .type-ANNIVERSARY { background: #E91E63; color: #fff; }
+        .type-FESTIVAL { background: #9C27B0; color: #fff; }
+        .type-SPECIAL { background: #673AB7; color: #fff; }
+        .type-COMPENSATION { background: #795548; color: #fff; }
+    </style>
+</head>
+<body>
+<div class="layui-layout layui-layout-admin">
+    <!-- 头部导航 -->
+    <div class="layui-header">
+        <div class="layui-logo">GameLive 后台</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="/admin/">控制台</a></li>
+            <li class="layui-nav-item"><a href="/admin/rooms">直播间</a></li>
+            <li class="layui-nav-item"><a href="/admin/gifts">礼物</a></li>
+            <li class="layui-nav-item"><a href="/admin/users">用户</a></li>
+            <li class="layui-nav-item"><a href="/admin/anchors">主播账户</a></li>
+            <li class="layui-nav-item layui-this"><a href="/admin/special-gifts">特殊礼物</a></li>
+        </ul>
+    </div>
+
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree" lay-filter="nav">
+                <li class="layui-nav-item"><a href="/admin/">控制台首页</a></li>
+                <li class="layui-nav-item"><a href="/admin/rooms">直播间管理</a></li>
+                <li class="layui-nav-item"><a href="/admin/gifts">礼物统计</a></li>
+                <li class="layui-nav-item"><a href="/admin/users">用户管理</a></li>
+                <li class="layui-nav-item"><a href="/admin/anchors">主播账户</a></li>
+                <li class="layui-nav-item layui-this"><a href="/admin/special-gifts">特殊礼物发放</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="layui-body">
+        <!-- 内容主体区域 -->
+        <div style="padding: 15px;">
+            <!-- 重要提示 -->
+            <blockquote class="layui-elem-quote layui-quote-nm" style="background: #FFF0F0; border-left: 5px solid #FF5722;">
+                <i class="layui-icon layui-icon-tips" style="color: #FF5722;"></i>
+                <strong>管理员专享功能</strong> - 特殊礼物由充值支付产生，资金将汇入主播账户。仅限后台管理系统操作。
+            </blockquote>
+
+            <!-- 统计卡片 -->
+            <div class="layui-row layui-col-space15">
+                <div class="layui-col-md3">
+                    <div class="layui-card">
+                        <div class="layui-card-header">主播累计收益</div>
+                        <div class="layui-card-body" style="text-align: center; font-size: 24px; color: #FF5722;">
+                            <span th:text="${#numbers.formatInteger(stats.totalRevenue, 0, 'COMMA')}">0</span> 金币
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div class="layui-card">
+                        <div class="layui-card-header">账户总余额</div>
+                        <div class="layui-card-body" style="text-align: center; font-size: 24px; color: #1E9FFF;">
+                            <span th:text="${#numbers.formatInteger(stats.totalBalance, 0, 'COMMA')}">0</span> 金币
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div class="layui-card">
+                        <div class="layui-card-header">已提现总额</div>
+                        <div class="layui-card-body" style="text-align: center; font-size: 24px; color: #009688;">
+                            <span th:text="${#numbers.formatInteger(stats.totalWithdrawn, 0, 'COMMA')}">0</span> 金币
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div class="layui-card">
+                        <div class="layui-card-header">主播账户数</div>
+                        <div class="layui-card-body" style="text-align: center; font-size: 24px; color: #5FB878;">
+                            <span th:text="${stats.totalAccounts}">0</span> 个
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 筛选和操作 -->
+            <div class="layui-form" style="margin-top: 20px;">
+                <div class="layui-form-item">
+                    <div class="layui-inline">
+                        <label class="layui-form-label">礼物类型</label>
+                        <div class="layui-input-inline">
+                            <select name="giftType" id="giftTypeFilter">
+                                <option value="">全部</option>
+                                <option value="PLATFORM_BONUS">平台奖励</option>
+                                <option value="ACTIVITY_REWARD">活动奖励</option>
+                                <option value="SIGNING_BONUS">签约奖金</option>
+                                <option value="PROMOTION">推广奖励</option>
+                                <option value="ANNIVERSARY">周年纪念</option>
+                                <option value="FESTIVAL">节日福利</option>
+                                <option value="SPECIAL">特殊奖励</option>
+                                <option value="COMPENSATION">补偿</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <label class="layui-form-label">状态</label>
+                        <div class="layui-input-inline">
+                            <select name="status" id="statusFilter">
+                                <option value="">全部</option>
+                                <option value="PENDING">待生效</option>
+                                <option value="DELIVERED">已发放</option>
+                                <option value="CANCELLED">已撤销</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <button class="layui-btn layui-btn-normal" id="btnSearch">筛选</button>
+                        <button class="layui-btn layui-btn-warm" id="btnSendGift">
+                            <i class="layui-icon layui-icon-add-1"></i> 发放特殊礼物
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据表格 -->
+            <table class="layui-hide" id="giftTable" lay-filter="giftTable"></table>
+        </div>
+    </div>
+
+    <div class="layui-footer">
+        GameLive 后台管理系统 © 2026
+    </div>
+</div>
+
+<!-- 发放礼物弹窗 -->
+<div id="sendGiftDialog" style="display: none; padding: 20px;">
+    <form class="layui-form" id="sendGiftForm">
+        <div class="layui-form-item">
+            <label class="layui-form-label">接收者ID</label>
+            <div class="layui-input-block">
+                <input type="number" name="receiverId" required lay-verify="required" 
+                       placeholder="请输入主播用户ID" class="layui-input" style="width: 300px;">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">礼物类型</label>
+            <div class="layui-input-block">
+                <select name="giftType" required lay-verify="required" style="width: 300px;">
+                    <option value="">请选择礼物类型</option>
+                    <option value="PLATFORM_BONUS">平台奖励</option>
+                    <option value="ACTIVITY_REWARD">活动奖励</option>
+                    <option value="SIGNING_BONUS">签约奖金</option>
+                    <option value="PROMOTION">推广奖励</option>
+                    <option value="ANNIVERSARY">周年纪念</option>
+                    <option value="FESTIVAL">节日福利</option>
+                    <option value="SPECIAL">特殊奖励</option>
+                    <option value="COMPENSATION">补偿</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">礼物名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="giftName" required lay-verify="required" 
+                       placeholder="请输入礼物名称" class="layui-input" style="width: 300px;">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">数量</label>
+            <div class="layui-input-block">
+                <input type="number" name="quantity" required lay-verify="required|number" 
+                       value="1" min="1" class="layui-input" style="width: 300px;">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">金币价值</label>
+            <div class="layui-input-block">
+                <input type="number" name="coinValue" required lay-verify="required|number" 
+                       placeholder="单个礼物金币价值" class="layui-input" style="width: 300px;">
+                <div class="layui-form-mid" style="color: #666;">100金币 = 1元人民币</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">发放原因</label>
+            <div class="layui-input-block">
+                <textarea name="reason" required lay-verify="required" 
+                          placeholder="请输入发放原因/备注" class="layui-textarea" style="width: 400px; height: 80px;"></textarea>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">活动ID</label>
+            <div class="layui-input-block">
+                <input type="text" name="activityId" 
+                       placeholder="可选，关联活动ID" class="layui-input" style="width: 300px;">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">活动名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="activityName" 
+                       placeholder="可选，关联活动名称" class="layui-input" style="width: 300px;">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button class="layui-btn" lay-submit lay-filter="submitGift">确认发放</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/layui.js"></script>
+<script th:inline="none">
+layui.use(['table', 'form', 'layer'], function(){
+    var table = layui.table;
+    var form = layui.form;
+    var layer = layui.layer;
+    var $ = layui.$;
+
+    // 渲染表格
+    table.render({
+        elem: '#giftTable',
+        url: '/admin/api/special-gifts',
+        where: {
+            giftType: [[${selectedGiftType}]],
+            status: [[${selectedStatus}]],
+            page: 1,
+            size: 20
+        },
+        cols: [[
+            {field: 'recordId', title: '记录ID', width: 180},
+            {field: 'giftType', title: '礼物类型', width: 120, templet: function(d){
+                var typeNames = {
+                    'PLATFORM_BONUS': '平台奖励',
+                    'ACTIVITY_REWARD': '活动奖励',
+                    'SIGNING_BONUS': '签约奖金',
+                    'PROMOTION': '推广奖励',
+                    'ANNIVERSARY': '周年纪念',
+                    'FESTIVAL': '节日福利',
+                    'SPECIAL': '特殊奖励',
+                    'COMPENSATION': '补偿'
+                };
+                return '<span class="gift-type-badge type-' + d.giftType + '">' + (typeNames[d.giftType] || d.giftType) + '</span>';
+            }},
+            {field: 'giftName', title: '礼物名称', width: 150},
+            {field: 'receiverNickname', title: '接收者', width: 120, templet: function(d){
+                return d.receiverNickname || 'N/A';
+            }},
+            {field: 'quantity', title: '数量', width: 70},
+            {field: 'coinValue', title: '单价', width: 100, templet: function(d){
+                return d.coinValue.toLocaleString() + ' 金币';
+            }},
+            {field: 'totalCoins', title: '总价值', width: 120, sort: true, templet: function(d){
+                return '<strong style="color: #FF5722;">' + d.totalCoins.toLocaleString() + ' 金币</strong>';
+            }},
+            {field: 'cnyValue', title: '折合人民币', width: 120, templet: function(d){
+                return d.cnyValue.toLocaleString() + ' 元';
+            }},
+            {field: 'reason', title: '发放原因', width: 150},
+            {field: 'operatorNickname', title: '操作人', width: 100},
+            {field: 'status', title: '状态', width: 100, templet: function(d){
+                var statusMap = {
+                    'PENDING': '<span class="layui-btn layui-btn-xs layui-btn-warm">待生效</span>',
+                    'DELIVERED': '<span class="layui-btn layui-btn-xs layui-btn-normal">已发放</span>',
+                    'CANCELLED': '<span class="layui-btn layui-btn-xs layui-btn-disabled">已撤销</span>'
+                };
+                return statusMap[d.status] || d.status;
+            }},
+            {field: 'createTime', title: '发放时间', width: 160, templet: function(d){
+                return new Date(d.createTime).toLocaleString();
+            }},
+            {title: '操作', width: 120, fixed: 'right', templet: function(d){
+                if (d.status === 'PENDING' || d.status === 'DELIVERED') {
+                    return '<button class="layui-btn layui-btn-xs layui-btn-danger" onclick="cancelRecord(\'' + d.recordId + '\')">撤销</button>';
+                }
+                return '-';
+            }}
+        ]],
+        page: true,
+        limits: [20, 50, 100],
+        limit: 20
+    });
+
+    // 筛选按钮
+    $('#btnSearch').on('click', function(){
+        var giftType = $('#giftTypeFilter').val();
+        var status = $('#statusFilter').val();
+        var url = '/admin/special-gifts?';
+        if (giftType) url += 'giftType=' + giftType + '&';
+        if (status) url += 'status=' + status;
+        location.href = url;
+    });
+
+    // 发放礼物按钮
+    $('#btnSendGift').on('click', function(){
+        layer.open({
+            type: 1,
+            title: '发放特殊礼物',
+            area: ['500px', '550px'],
+            content: $('#sendGiftDialog').html()
+        });
+        // 重新渲染表单
+        form.render();
+    });
+
+    // 提交表单
+    form.on('submit(submitGift)', function(data){
+        var formData = data.field;
+        formData.quantity = parseInt(formData.quantity);
+        formData.coinValue = parseInt(formData.coinValue);
+        
+        $.ajax({
+            url: '/admin/api/special-gifts',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(formData),
+            success: function(res){
+                if (res.success) {
+                    layer.msg('特殊礼物发放成功！', {icon: 1});
+                    layer.closeAll();
+                    table.reload('giftTable');
+                } else {
+                    layer.msg(res.message || '发放失败', {icon: 2});
+                }
+            },
+            error: function(){
+                layer.msg('网络错误，请重试', {icon: 2});
+            }
+        });
+        return false;
+    });
+
+    // 撤销记录
+    window.cancelRecord = function(recordId){
+        layer.confirm('确定要撤销这条特殊礼物发放记录吗？', function(index){
+            layer.prompt({title: '请输入撤销原因', formType: 2}, function(value, index2, elem){
+                $.ajax({
+                    url: '/admin/api/special-gifts/' + recordId + '/cancel',
+                    type: 'POST',
+                    data: {reason: value},
+                    success: function(res){
+                        if (res.success) {
+                            layer.msg('撤销成功', {icon: 1});
+                            table.reload('giftTable');
+                        } else {
+                            layer.msg(res.message || '撤销失败', {icon: 2});
+                        }
+                    }
+                });
+                layer.close(index2);
+            });
+            layer.close(index);
+        });
+    };
+});
+</script>
+</body>
+</html>

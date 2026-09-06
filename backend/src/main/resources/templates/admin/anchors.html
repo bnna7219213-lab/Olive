@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主播账户管理 - GameLive 后台管理系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/css/layui.css">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="layui-layout layui-layout-admin">
+    <!-- 头部导航 -->
+    <div class="layui-header">
+        <div class="layui-logo">GameLive 后台</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="/admin/">控制台</a></li>
+            <li class="layui-nav-item"><a href="/admin/rooms">直播间</a></li>
+            <li class="layui-nav-item"><a href="/admin/gifts">礼物</a></li>
+            <li class="layui-nav-item"><a href="/admin/users">用户</a></li>
+            <li class="layui-nav-item layui-this"><a href="/admin/anchors">主播账户</a></li>
+            <li class="layui-nav-item"><a href="/admin/special-gifts">特殊礼物</a></li>
+        </ul>
+    </div>
+
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree" lay-filter="nav">
+                <li class="layui-nav-item"><a href="/admin/">控制台首页</a></li>
+                <li class="layui-nav-item"><a href="/admin/rooms">直播间管理</a></li>
+                <li class="layui-nav-item"><a href="/admin/gifts">礼物统计</a></li>
+                <li class="layui-nav-item"><a href="/admin/users">用户管理</a></li>
+                <li class="layui-nav-item layui-this"><a href="/admin/anchors">主播账户</a></li>
+                <li class="layui-nav-item"><a href="/admin/special-gifts">特殊礼物发放</a></li>
+            </ul>
+        </div>
+    </div>
+
+    <div class="layui-body">
+        <!-- 内容主体区域 -->
+        <div style="padding: 15px;">
+            <!-- 统计卡片 -->
+            <div class="layui-row layui-col-space15">
+                <div class="layui-col-md3">
+                    <div class="layui-card">
+                        <div class="layui-card-header">累计收益（金币）</div>
+                        <div class="layui-card-body" style="text-align: center; font-size: 24px; color: #FF5722;">
+                            <span th:text="${#numbers.formatInteger(stats.totalRevenue, 0, 'COMMA')}">0</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div class="layui-card">
+                        <div class="layui-card-header">账户总余额（金币）</div>
+                        <div class="layui-card-body" style="text-align: center; font-size: 24px; color: #1E9FFF;">
+                            <span th:text="${#numbers.formatInteger(stats.totalBalance, 0, 'COMMA')}">0</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div class="layui-card">
+                        <div class="layui-card-header">已提现总额（金币）</div>
+                        <div class="layui-card-body" style="text-align: center; font-size: 24px; color: #009688;">
+                            <span th:text="${#numbers.formatInteger(stats.totalWithdrawn, 0, 'COMMA')}">0</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div class="layui-card">
+                        <div class="layui-card-header">主播账户总数</div>
+                        <div class="layui-card-body" style="text-align: center; font-size: 24px; color: #5FB878;">
+                            <span th:text="${stats.totalAccounts}">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 筛选和搜索 -->
+            <div class="layui-form" style="margin-top: 20px;">
+                <div class="layui-form-item">
+                    <div class="layui-inline">
+                        <label class="layui-form-label">账户状态</label>
+                        <div class="layui-input-inline">
+                            <select name="status" id="statusFilter" lay-filter="statusFilter">
+                                <option value="">全部</option>
+                                <option value="ACTIVE" th:selected="${selectedStatus == 'ACTIVE'}">正常</option>
+                                <option value="FROZEN" th:selected="${selectedStatus == 'FROZEN'}">冻结</option>
+                                <option value="CLOSED" th:selected="${selectedStatus == 'CLOSED'}">已关闭</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="layui-inline">
+                        <button class="layui-btn layui-btn-normal" id="btnSearch">筛选</button>
+                        <button class="layui-btn layui-btn-warm" onclick="location.href='/admin/special-gifts/send'">
+                            <i class="layui-icon layui-icon-add-1"></i> 发放特殊礼物
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据表格 -->
+            <table class="layui-hide" id="anchorTable" lay-filter="anchorTable"></table>
+        </div>
+    </div>
+
+    <div class="layui-footer">
+        GameLive 后台管理系统 © 2026
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/layui.js"></script>
+<script th:inline="none">
+layui.use(['table', 'form', 'layer'], function(){
+    var table = layui.table;
+    var form = layui.form;
+    var layer = layui.layer;
+
+    // 渲染表格
+    table.render({
+        elem: '#anchorTable',
+        url: '/admin/api/anchors',
+        where: {
+            status: [[${selectedStatus}]],
+            page: 1,
+            size: 20
+        },
+        cols: [[
+            {field: 'userId', title: '用户ID', width: 80, sort: true},
+            {field: 'nickname', title: '主播昵称', width: 150},
+            {field: 'role', title: '角色', width: 100, templet: function(d){
+                var roleMap = {'USER': '普通用户', 'ANCHOR': '主播', 'ADMIN': '管理员', 'VIP': 'VIP'};
+                return roleMap[d.role] || d.role;
+            }},
+            {field: 'balance', title: '账户余额', width: 150, sort: true, templet: function(d){
+                return d.balance.toLocaleString() + ' 金币';
+            }},
+            {field: 'totalRevenue', title: '累计收益', width: 150, sort: true, templet: function(d){
+                return d.totalRevenue.toLocaleString() + ' 金币';
+            }},
+            {field: 'withdrawnAmount', title: '已提现', width: 130, templet: function(d){
+                return d.withdrawnAmount.toLocaleString() + ' 金币';
+            }},
+            {field: 'pendingWithdrawAmount', title: '待处理', width: 130, templet: function(d){
+                return d.pendingWithdrawAmount.toLocaleString() + ' 金币';
+            }},
+            {field: 'platformBonus', title: '平台奖励', width: 130, templet: function(d){
+                return d.platformBonus.toLocaleString() + ' 金币';
+            }},
+            {field: 'status', title: '状态', width: 100, templet: function(d){
+                var statusMap = {'ACTIVE': '<span class="layui-btn layui-btn-xs layui-btn-normal">正常</span>',
+                                'FROZEN': '<span class="layui-btn layui-btn-xs layui-btn-danger">冻结</span>',
+                                'CLOSED': '<span class="layui-btn layui-btn-xs layui-btn-disabled">已关闭</span>'};
+                return statusMap[d.status] || d.status;
+            }},
+            {field: 'lastWithdrawTime', title: '最后提现', width: 160, templet: function(d){
+                return d.lastWithdrawTime ? new Date(d.lastWithdrawTime).toLocaleString() : '暂无';
+            }},
+            {title: '操作', width: 120, fixed: 'right', templet: function(d){
+                return '<a class="layui-btn layui-btn-xs" href="/admin/anchors/' + d.userId + '">详情</a>';
+            }}
+        ]],
+        page: true,
+        limits: [20, 50, 100],
+        limit: 20
+    });
+
+    // 筛选按钮
+    $('#btnSearch').on('click', function(){
+        var status = $('#statusFilter').val();
+        var url = '/admin/anchors';
+        if (status) {
+            url += '?status=' + status;
+        }
+        location.href = url;
+    });
+
+    // 状态筛选监听
+    form.on('select(statusFilter)', function(data){
+        // 可选：实时筛选
+    });
+});
+</script>
+</body>
+</html>

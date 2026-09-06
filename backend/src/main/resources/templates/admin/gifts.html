@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>礼物统计 - GameLive 管理后台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/css/layui.css">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="layui-layout layui-layout-admin">
+    <!-- 头部导航 -->
+    <div class="layui-header">
+        <div class="layui-logo">GameLive 管理后台</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a th:href="@{/logout}">退出</a></li>
+        </ul>
+    </div>
+
+    <!-- 左侧菜单 -->
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree" lay-filter="nav">
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/}"><i class="layui-icon layui-icon-home"></i> 控制台</a>
+                </li>
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/rooms}"><i class="layui-icon layui-icon-camera"></i> 直播间管理</a>
+                </li>
+                <li class="layui-nav-item layui-this">
+                    <a th:href="@{/admin/gifts}"><i class="layui-icon layui-icon-gift"></i> 礼物统计</a>
+                </li>
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/users}"><i class="layui-icon layui-icon-user"></i> 用户管理</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 内容区域 -->
+    <div class="layui-body">
+        <div style="padding: 15px;">
+            <!-- 当前位置 -->
+            <span class="layui-breadcrumb">
+                <a th:href="@{/admin/}">首页</a>
+                <a><cite>礼物统计</cite></a>
+            </span>
+
+            <!-- 筛选条件 -->
+            <div class="layui-card" style="margin-top: 20px;">
+                <div class="layui-card-header">礼物记录筛选</div>
+                <div class="layui-card-body">
+                    <form class="layui-form" th:action="@{/admin/gifts}" method="get">
+                        <div class="layui-form-item">
+                            <div class="layui-inline">
+                                <label class="layui-form-label">房间ID</label>
+                                <div class="layui-input-inline">
+                                    <input type="text" name="roomId" th:value="${selectedRoomId}" placeholder="输入房间ID" class="layui-input" style="width: 200px;">
+                                </div>
+                            </div>
+                            <div class="layui-inline">
+                                <button type="submit" class="layui-btn layui-btn-normal">
+                                    <i class="layui-icon layui-icon-search"></i> 查询
+                                </button>
+                                <a th:href="@{/admin/gifts}" class="layui-btn layui-btn-primary">重置</a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- 榜单区域 -->
+            <div class="layui-row layui-col-space15" style="margin-top: 20px;">
+                <div class="layui-col-md6">
+                    <div class="layui-card">
+                        <div class="layui-card-header">
+                            <span>收礼榜 TOP10</span>
+                        </div>
+                        <div class="layui-card-body">
+                            <table class="layui-table" lay-skin="line">
+                                <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>用户</th>
+                                    <th>累计收到(钻石)</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="receiver, stat : ${topReceivers}">
+                                    <td>
+                                        <span th:if="${stat.index == 0}" class="layui-badge layui-bg-red">1</span>
+                                        <span th:if="${stat.index == 1}" class="layui-badge layui-bg-orange">2</span>
+                                        <span th:if="${stat.index == 2}" class="layui-badge">3</span>
+                                        <span th:if="${stat.index > 2}" class="layui-badge layui-bg-gray" th:text="${stat.index + 1}">0</span>
+                                    </td>
+                                    <td>
+                                        <img th:src="${receiver.avatar}" alt="avatar" style="width: 24px; height: 24px; border-radius: 50%; vertical-align: middle;"
+                                             onerror="this.src='/images/default-avatar.png'">
+                                        <span th:text="${receiver.nickname ?: receiver.username}">用户名</span>
+                                    </td>
+                                    <td><span class="layui-badge-rim" th:text="${receiver.totalDiamonds}">0</span></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(topReceivers)}">
+                                    <td colspan="3" style="text-align: center;">暂无数据</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-card">
+                        <div class="layui-card-header">
+                            <span>送礼榜 TOP10</span>
+                        </div>
+                        <div class="layui-card-body">
+                            <table class="layui-table" lay-skin="line">
+                                <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>用户</th>
+                                    <th>累计送出(钻石)</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="sender, stat : ${topSenders}">
+                                    <td>
+                                        <span th:if="${stat.index == 0}" class="layui-badge layui-bg-red">1</span>
+                                        <span th:if="${stat.index == 1}" class="layui-badge layui-bg-orange">2</span>
+                                        <span th:if="${stat.index == 2}" class="layui-badge">3</span>
+                                        <span th:if="${stat.index > 2}" class="layui-badge layui-bg-gray" th:text="${stat.index + 1}">0</span>
+                                    </td>
+                                    <td>
+                                        <img th:src="${sender.avatar}" alt="avatar" style="width: 24px; height: 24px; border-radius: 50%; vertical-align: middle;"
+                                             onerror="this.src='/images/default-avatar.png'">
+                                        <span th:text="${sender.nickname ?: sender.username}">用户名</span>
+                                    </td>
+                                    <td><span class="layui-badge-rim" th:text="${sender.totalDiamonds}">0</span></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(topSenders)}">
+                                    <td colspan="3" style="text-align: center;">暂无数据</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 礼物记录列表 -->
+            <div class="layui-card" style="margin-top: 20px;">
+                <div class="layui-card-header">
+                    <span>礼物记录</span>
+                    <span th:if="${selectedRoomId != null}" th:text="'（房间: ' + ${selectedRoomId} + '）'"></span>
+                </div>
+                <div class="layui-card-body">
+                    <table class="layui-table" lay-filter="gift-table">
+                        <thead>
+                        <tr>
+                            <th lay-data="{field:'id', width:80}">ID</th>
+                            <th lay-data="{field:'sender', width:150}">送礼人</th>
+                            <th lay-data="{field:'receiver', width:150}">收礼人</th>
+                            <th lay-data="{field:'giftName', width:100}">礼物</th>
+                            <th lay-data="{field:'quantity', width:80}">数量</th>
+                            <th lay-data="{field:'totalCoins', width:100}">金币</th>
+                            <th lay-data="{field:'totalDiamonds', width:100}">钻石</th>
+                            <th lay-data="{field:'roomId', width:150}">房间</th>
+                            <th lay-data="{field:'message', width:200}">祝福语</th>
+                            <th lay-data="{field:'status', width:80}">状态</th>
+                            <th lay-data="{field:'createTime', width:180}">时间</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="gift : ${gifts}">
+                            <td th:text="${gift.id}">-</td>
+                            <td th:text="${gift.sender?.nickname ?: gift.sender?.username ?: '系统'}">-</td>
+                            <td th:text="${gift.receiver?.nickname ?: gift.receiver?.username ?: '未知'}">-</td>
+                            <td th:text="${gift.gift?.name}">-</td>
+                            <td th:text="${gift.quantity}">-</td>
+                            <td th:text="${gift.totalCoins}">-</td>
+                            <td><span class="layui-badge-rim" th:text="${gift.totalDiamonds}">0</span></td>
+                            <td th:text="${gift.room?.roomId}">-</td>
+                            <td th:text="${gift.message}" style="max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">-</td>
+                            <td>
+                                <span th:if="${gift.status.name() == 'SUCCESS'}" class="layui-badge layui-bg-green">成功</span>
+                                <span th:if="${gift.status.name() == 'PENDING'}" class="layui-badge layui-bg-orange">处理中</span>
+                                <span th:if="${gift.status.name() == 'FAILED'}" class="layui-badge layui-bg-red">失败</span>
+                            </td>
+                            <td th:text="${#temporals.format(gift.createTime, 'yyyy-MM-dd HH:mm:ss')}">-</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(gifts)}">
+                            <td colspan="11" style="text-align: center;">暂无数据</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    
+                    <!-- 分页 -->
+                    <div th:if="${giftPage.totalPages > 1}" style="margin-top: 20px; text-align: center;">
+                        <div class="layui-laypage">
+                            <a th:if="${giftPage.hasPrevious()}" 
+                               th:href="@{/admin/gifts(page=${giftPage.number - 1}, roomId=${selectedRoomId})}"
+                               class="layui-laypage-prev">上一页</a>
+                            <span th:each="i : ${#numbers.sequence(0, giftPage.totalPages - 1)}">
+                                <a th:if="${giftPage.number == i}" class="layui-laypage-curr">
+                                    <span class="layui-laypage-em" th:text="${i + 1}">1</span>
+                                </a>
+                                <a th:if="${giftPage.number != i}" 
+                                   th:href="@{/admin/gifts(page=${i}, roomId=${selectedRoomId})}" 
+                                   th:text="${i + 1}">1</a>
+                            </span>
+                            <a th:if="${giftPage.hasNext()}" 
+                               th:href="@{/admin/gifts(page=${giftPage.number + 1}, roomId=${selectedRoomId})}"
+                               class="layui-laypage-next">下一页</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="layui-footer">
+        © 2024 GameLive 管理后台
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/layui.js"></script>
+<script>
+    layui.use(['table', 'form', 'element'], function(){
+        var table = layui.table;
+        var form = layui.form;
+        var element = layui.element;
+        
+        // 初始化表格
+        table.init('gift-table', {
+            limit: /*[[${giftPage.size}]]*/ 20,
+            page: false
+        });
+    });
+</script>
+</body>
+</html>

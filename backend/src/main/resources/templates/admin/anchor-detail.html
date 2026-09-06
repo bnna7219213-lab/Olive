@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>主播账户详情 - GameLive 后台管理系统</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/css/layui.css">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="layui-layout layui-layout-admin">
+    <!-- 头部导航 -->
+    <div class="layui-header">
+        <div class="layui-logo">GameLive 后台</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item"><a href="/admin/">控制台</a></li>
+            <li class="layui-nav-item"><a href="/admin/rooms">直播间</a></li>
+            <li class="layui-nav-item"><a href="/admin/gifts">礼物</a></li>
+            <li class="layui-nav-item"><a href="/admin/users">用户</a></li>
+            <li class="layui-nav-item layui-this"><a href="/admin/anchors">主播账户</a></li>
+            <li class="layui-nav-item"><a href="/admin/special-gifts">特殊礼物</a></li>
+        </ul>
+    </div>
+
+    <div class="layui-body">
+        <!-- 内容主体区域 -->
+        <div style="padding: 15px;">
+            <!-- 返回链接 -->
+            <a class="layui-btn layui-btn-sm" href="/admin/anchors">
+                <i class="layui-icon layui-icon-left"></i> 返回列表
+            </a>
+
+            <!-- 账户信息卡片 -->
+            <div class="layui-row layui-col-space15" style="margin-top: 15px;">
+                <div class="layui-col-md4">
+                    <div class="layui-card">
+                        <div class="layui-card-header">账户余额</div>
+                        <div class="layui-card-body" style="text-align: center;">
+                            <h2 style="color: #FF5722; font-size: 32px;">
+                                <span th:text="${#numbers.formatInteger(account.balance, 0, 'COMMA')}">0</span>
+                            </h2>
+                            <p>金币</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-card">
+                        <div class="layui-card-header">累计收益</div>
+                        <div class="layui-card-body" style="text-align: center;">
+                            <h2 style="color: #1E9FFF; font-size: 32px;">
+                                <span th:text="${#numbers.formatInteger(account.totalRevenue, 0, 'COMMA')}">0</span>
+                            </h2>
+                            <p>金币</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-card">
+                        <div class="layui-card-header">已提现 / 待处理</div>
+                        <div class="layui-card-body" style="text-align: center;">
+                            <h2 style="color: #009688; font-size: 24px;">
+                                <span th:text="${#numbers.formatInteger(account.withdrawnAmount, 0, 'COMMA')}">0</span>
+                                / <span th:text="${#numbers.formatInteger(account.pendingWithdrawAmount, 0, 'COMMA')}">0</span>
+                            </h2>
+                            <p>金币</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 基本信息 -->
+            <div class="layui-row" style="margin-top: 20px;">
+                <div class="layui-col-md12">
+                    <div class="layui-card">
+                        <div class="layui-card-header">账户基本信息</div>
+                        <div class="layui-card-body">
+                            <table class="layui-table">
+                                <tr>
+                                    <td width="150">用户ID</td>
+                                    <td th:text="${account.userId}">-</td>
+                                </tr>
+                                <tr>
+                                    <td>用户名</td>
+                                    <td th:text="${account.username}">-</td>
+                                </tr>
+                                <tr>
+                                    <td>昵称</td>
+                                    <td th:text="${account.nickname}">-</td>
+                                </tr>
+                                <tr>
+                                    <td>角色</td>
+                                    <td th:text="${account.role}">-</td>
+                                </tr>
+                                <tr>
+                                    <td>账户状态</td>
+                                    <td>
+                                        <span th:if="${account.status == 'ACTIVE'}" class="layui-btn layui-btn-xs layui-btn-normal">正常</span>
+                                        <span th:if="${account.status == 'FROZEN'}" class="layui-btn layui-btn-xs layui-btn-danger">冻结</span>
+                                        <span th:if="${account.status == 'CLOSED'}" class="layui-btn layui-btn-xs layui-btn-disabled">已关闭</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>平台奖励累计</td>
+                                    <td>
+                                        <span th:text="${#numbers.formatInteger(account.platformBonus, 0, 'COMMA')}">0</span> 金币
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>可提现余额</td>
+                                    <td>
+                                        <strong style="color: #FF5722;" 
+                                            th:text="${#numbers.formatInteger(account.availableBalance, 0, 'COMMA')}">0</strong> 金币
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>最后提现时间</td>
+                                    <td th:text="${account.lastWithdrawTime != null} ? ${#temporals.format(account.lastWithdrawTime, 'yyyy-MM-dd HH:mm:ss')} : '暂无'">-</td>
+                                </tr>
+                                <tr>
+                                    <td>最后变动时间</td>
+                                    <td th:text="${account.lastChangeTime != null} ? ${#temporals.format(account.lastChangeTime, 'yyyy-MM-dd HH:mm:ss')} : '-'">-</td>
+                                </tr>
+                                <tr>
+                                    <td>账户创建时间</td>
+                                    <td th:text="${account.createTime != null} ? ${#temporals.format(account.createTime, 'yyyy-MM-dd HH:mm:ss')} : '-'">-</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 提现记录 -->
+            <div class="layui-row" style="margin-top: 20px;">
+                <div class="layui-col-md12">
+                    <div class="layui-card">
+                        <div class="layui-card-header">提现记录</div>
+                        <div class="layui-card-body">
+                            <table class="layui-table" lay-filter="withdrawTable">
+                                <thead>
+                                    <tr>
+                                        <th>申请ID</th>
+                                        <th>金额</th>
+                                        <th>折合人民币</th>
+                                        <th>手续费</th>
+                                        <th>实际到账</th>
+                                        <th>提现方式</th>
+                                        <th>状态</th>
+                                        <th>申请时间</th>
+                                        <th>审核时间</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="withdraw : ${withdraws}">
+                                        <td th:text="${withdraw.requestId}">-</td>
+                                        <td th:text="${withdraw.amount} + ' 金币'">-</td>
+                                        <td th:text="${withdraw.amountCny} + ' 元'">-</td>
+                                        <td th:text="${withdraw.fee} + ' 金币'">-</td>
+                                        <td th:text="${withdraw.actualAmount} + ' 金币'">-</td>
+                                        <td th:text="${withdraw.method}">-</td>
+                                        <td>
+                                            <span th:if="${withdraw.status.name() == 'PENDING'}" 
+                                                  class="layui-btn layui-btn-xs layui-btn-warm">待审核</span>
+                                            <span th:if="${withdraw.status.name() == 'APPROVED'}" 
+                                                  class="layui-btn layui-btn-xs layui-btn-normal">已通过</span>
+                                            <span th:if="${withdraw.status.name() == 'REJECTED'}" 
+                                                  class="layui-btn layui-btn-xs layui-btn-danger">已拒绝</span>
+                                            <span th:if="${withdraw.status.name() == 'COMPLETED'}" 
+                                                  class="layui-btn layui-btn-xs layui-btn-disabled">已完成</span>
+                                        </td>
+                                        <td th:text="${withdraw.createTime != null} ? ${#temporals.format(withdraw.createTime, 'yyyy-MM-dd HH:mm:ss')} : '-'">-</td>
+                                        <td th:text="${withdraw.reviewTime != null} ? ${#temporals.format(withdraw.reviewTime, 'yyyy-MM-dd HH:mm:ss')} : '-'">-</td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(withdraws)}">
+                                        <td colspan="9" style="text-align: center; color: #999;">暂无提现记录</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 资金流水 -->
+            <div class="layui-row" style="margin-top: 20px;">
+                <div class="layui-col-md12">
+                    <div class="layui-card">
+                        <div class="layui-card-header">资金流水</div>
+                        <div class="layui-card-body">
+                            <table class="layui-table" lay-filter="transactionTable">
+                                <thead>
+                                    <tr>
+                                        <th>流水号</th>
+                                        <th>类型</th>
+                                        <th>变动金额</th>
+                                        <th>变动前余额</th>
+                                        <th>变动后余额</th>
+                                        <th>描述</th>
+                                        <th>状态</th>
+                                        <th>时间</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="tx : ${transactions}">
+                                        <td th:text="${tx.transactionId}">-</td>
+                                        <td th:text="${tx.type}">-</td>
+                                        <td>
+                                            <span th:if="${tx.amount > 0}" style="color: #009688;">
+                                                +<span th:text="${tx.amount}">0</span>
+                                            </span>
+                                            <span th:if="${tx.amount < 0}" style="color: #FF5722;">
+                                                <span th:text="${tx.amount}">0</span>
+                                            </span>
+                                        </td>
+                                        <td th:text="${tx.balanceBefore}">-</td>
+                                        <td th:text="${tx.balanceAfter}">-</td>
+                                        <td th:text="${tx.description}">-</td>
+                                        <td th:text="${tx.status}">-</td>
+                                        <td th:text="${tx.createTime != null} ? ${#temporals.format(tx.createTime, 'yyyy-MM-dd HH:mm:ss')} : '-'">-</td>
+                                    </tr>
+                                    <tr th:if="${#lists.isEmpty(transactions)}">
+                                        <td colspan="8" style="text-align: center; color: #999;">暂无资金流水</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="layui-footer">
+        GameLive 后台管理系统 © 2026
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/layui.js"></script>
+<script th:inline="none">
+layui.use(['element', 'layer'], function(){
+    var element = layui.element;
+    var layer = layui.layer;
+});
+</script>
+</body>
+</html>

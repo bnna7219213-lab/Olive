@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GameLive 管理后台</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/css/layui.css">
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+<div class="layui-layout layui-layout-admin">
+    <!-- 头部导航 -->
+    <div class="layui-header">
+        <div class="layui-logo">GameLive 管理后台</div>
+        <ul class="layui-nav layui-layout-right">
+            <li class="layui-nav-item">
+                <a href="javascript:;">管理员</a>
+            </li>
+            <li class="layui-nav-item"><a th:href="@{/logout}">退出</a></li>
+        </ul>
+    </div>
+
+    <!-- 左侧菜单 -->
+    <div class="layui-side layui-bg-black">
+        <div class="layui-side-scroll">
+            <ul class="layui-nav layui-nav-tree" lay-filter="nav">
+                <li class="layui-nav-item layui-this">
+                    <a th:href="@{/admin/}"><i class="layui-icon layui-icon-home"></i> 控制台</a>
+                </li>
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/rooms}"><i class="layui-icon layui-icon-camera"></i> 直播间管理</a>
+                </li>
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/gifts}"><i class="layui-icon layui-icon-gift"></i> 礼物统计</a>
+                </li>
+                <li class="layui-nav-item">
+                    <a th:href="@{/admin/users}"><i class="layui-icon layui-icon-user"></i> 用户管理</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- 内容区域 -->
+    <div class="layui-body">
+        <div style="padding: 15px;">
+            <!-- 当前位置 -->
+            <span class="layui-breadcrumb">
+                <a th:href="@{/admin/}">首页</a>
+                <a><cite>控制台</cite></a>
+            </span>
+
+            <!-- 概览卡片 -->
+            <div class="layui-row layui-col-space15" style="margin-top: 20px;">
+                <div class="layui-col-md3">
+                    <div class="layui-card stat-card">
+                        <div class="layui-card-body">
+                            <div class="stat-icon" style="background: #009688;">
+                                <i class="layui-icon layui-icon-video"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-num" th:text="${stats.overview.liveRooms}">0</p>
+                                <p class="stat-desc">正在直播</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div class="layui-card stat-card">
+                        <div class="layui-card-body">
+                            <div class="stat-icon" style="background: #1E9FFF;">
+                                <i class="layui-icon layui-icon-user-female"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-num" th:text="${stats.overview.totalViewers}">0</p>
+                                <p class="stat-desc">当前观众</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div class="layui-card stat-card">
+                        <div class="layui-card-body">
+                            <div class="stat-icon" style="background: #FF5722;">
+                                <i class="layui-icon layui-icon-gift"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-num" th:text="${stats.overview.todayGiftValue}">0</p>
+                                <p class="stat-desc">今日礼物(钻石)</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md3">
+                    <div class="layui-card stat-card">
+                        <div class="layui-card-body">
+                            <div class="stat-icon" style="background: #5FB878;">
+                                <i class="layui-icon layui-icon-group"></i>
+                            </div>
+                            <div class="stat-info">
+                                <p class="stat-num" th:text="${stats.overview.totalUsers}">0</p>
+                                <p class="stat-desc">总用户数</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 图表区域 -->
+            <div class="layui-row layui-col-space15" style="margin-top: 20px;">
+                <div class="layui-col-md8">
+                    <div class="layui-card">
+                        <div class="layui-card-header">
+                            <span>观众趋势 (最近7天)</span>
+                        </div>
+                        <div class="layui-card-body">
+                            <div id="viewer-chart" style="height: 300px;"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md4">
+                    <div class="layui-card">
+                        <div class="layui-card-header">
+                            <span>热门房间 TOP5</span>
+                        </div>
+                        <div class="layui-card-body">
+                            <table class="layui-table" lay-skin="line">
+                                <thead>
+                                <tr>
+                                    <th>房间名</th>
+                                    <th>观众</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="room, stat : ${stats.popularRooms}">
+                                    <td>
+                                        <a th:href="@{/admin/rooms/{id}(id=${room.roomId})}" 
+                                           th:text="${room.roomName}">房间名</a>
+                                    </td>
+                                    <td><span class="layui-badge layui-bg-green" th:text="${room.currentOnline}">0</span></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(stats.popularRooms)}">
+                                    <td colspan="2" style="text-align: center;">暂无数据</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 榜单区域 -->
+            <div class="layui-row layui-col-space15" style="margin-top: 20px;">
+                <div class="layui-col-md6">
+                    <div class="layui-card">
+                        <div class="layui-card-header">
+                            <span>送礼榜 TOP10</span>
+                        </div>
+                        <div class="layui-card-body">
+                            <table class="layui-table" lay-skin="line">
+                                <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>用户</th>
+                                    <th>累计送出(钻石)</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="sender, stat : ${stats.topSenders}">
+                                    <td>
+                                        <span th:if="${stat.index == 0}" class="layui-badge layui-bg-red">1</span>
+                                        <span th:if="${stat.index == 1}" class="layui-badge layui-bg-orange">2</span>
+                                        <span th:if="${stat.index == 2}" class="layui-badge">3</span>
+                                        <span th:if="${stat.index > 2}" class="layui-badge layui-bg-gray" th:text="${stat.index + 1}">0</span>
+                                    </td>
+                                    <td th:text="${sender.nickname ?: sender.username}">用户名</td>
+                                    <td><span class="layui-badge-rim" th:text="${sender.totalDiamonds}">0</span></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(stats.topSenders)}">
+                                    <td colspan="3" style="text-align: center;">暂无数据</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="layui-col-md6">
+                    <div class="layui-card">
+                        <div class="layui-card-header">
+                            <span>收礼榜 TOP10</span>
+                        </div>
+                        <div class="layui-card-body">
+                            <table class="layui-table" lay-skin="line">
+                                <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>用户</th>
+                                    <th>累计收到(钻石)</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                <tr th:each="receiver, stat : ${stats.topReceivers}">
+                                    <td>
+                                        <span th:if="${stat.index == 0}" class="layui-badge layui-bg-red">1</span>
+                                        <span th:if="${stat.index == 1}" class="layui-badge layui-bg-orange">2</span>
+                                        <span th:if="${stat.index == 2}" class="layui-badge">3</span>
+                                        <span th:if="${stat.index > 2}" class="layui-badge layui-bg-gray" th:text="${stat.index + 1}">0</span>
+                                    </td>
+                                    <td th:text="${receiver.nickname ?: receiver.username}">用户名</td>
+                                    <td><span class="layui-badge-rim" th:text="${receiver.totalDiamonds}">0</span></td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(stats.topReceivers)}">
+                                    <td colspan="3" style="text-align: center;">暂无数据</td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 直播中的房间 -->
+            <div class="layui-row" style="margin-top: 20px;">
+                <div class="layui-col-md12">
+                    <div class="layui-card">
+                        <div class="layui-card-header">
+                            <span>正在直播的房间</span>
+                            <a th:href="@{/admin/rooms}" class="layui-btn layui-btn-sm layui-btn-normal" style="float: right;">查看全部</a>
+                        </div>
+                        <div class="layui-card-body">
+                            <div class="layui-row layui-col-space15">
+                                <div class="layui-col-md3" th:each="room : ${stats.liveRooms}">
+                                    <div class="room-card">
+                                        <div class="room-cover">
+                                            <img th:src="${room.roomId}" th:alt="${room.roomName}" 
+                                                 onerror="this.src='/images/default-room.png'">
+                                            <span class="live-tag">LIVE</span>
+                                        </div>
+                                        <div class="room-info">
+                                            <h4 th:text="${room.roomName}">房间名</h4>
+                                            <p>
+                                                <i class="layui-icon layui-icon-user"></i>
+                                                <span th:text="${room.currentOnline}">0</span>
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div th:if="${#lists.isEmpty(stats.liveRooms)}" class="layui-col-md12" style="text-align: center; padding: 50px;">
+                                    <i class="layui-icon layui-icon-cellphone" style="font-size: 50px; color: #ccc;"></i>
+                                    <p style="color: #999; margin-top: 10px;">暂无正在直播的房间</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部 -->
+    <div class="layui-footer">
+        © 2024 GameLive 管理后台
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/layui@2.9.18/dist/layui.js"></script>
+<script th:inline="javascript">
+    layui.use(['element', 'layer', 'echarts'], function(){
+        var element = layui.element;
+        var layer = layui.layer;
+        var echarts = layui.echarts;
+
+        // 获取趋势数据
+        var viewerTrend = /*[[${stats.viewerTrend}]]*/ [];
+        var giftTrend = /*[[${stats.giftTrend}]]*/ [];
+
+        // 渲染观众趋势图
+        var viewerChart = echarts.init(document.getElementById('viewer-chart'));
+        var option = {
+            tooltip: {
+                trigger: 'axis'
+            },
+            legend: {
+                data: ['观众数', '礼物数']
+            },
+            xAxis: {
+                type: 'category',
+                data: viewerTrend.map(function(item) { return item.label; })
+            },
+            yAxis: [
+                {
+                    type: 'value',
+                    name: '观众数',
+                    min: 0
+                },
+                {
+                    type: 'value',
+                    name: '礼物数',
+                    min: 0
+                }
+            ],
+            series: [
+                {
+                    name: '观众数',
+                    type: 'bar',
+                    data: viewerTrend.map(function(item) { return item.value; }),
+                    itemStyle: { color: '#1E9FFF' }
+                },
+                {
+                    name: '礼物数',
+                    type: 'line',
+                    data: giftTrend.map(function(item) { return item.value; }),
+                    itemStyle: { color: '#FF5722' },
+                    smooth: true
+                }
+            ]
+        };
+        viewerChart.setOption(option);
+
+        // 窗口变化时重绘图表
+        window.onresize = function() {
+            viewerChart.resize();
+        };
+    });
+</script>
+</body>
+</html>
